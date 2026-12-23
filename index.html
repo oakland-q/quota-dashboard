@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quota Dashboard</title>
+<style>
+  :root{--ink:#1d1d1f;--muted:#6e6e73;--blue:#0071e3;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--card:rgba(255,255,255,.78)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 15% -5%,#dbeafe,transparent),radial-gradient(800px 500px at 95% 0,#ffe4e6,transparent),#f5f5f7}
+  main{max-width:1120px;margin:0 auto;padding:48px 22px 64px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+  h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.035em;margin:0}
+  h2{font-size:21px;letter-spacing:-.02em;margin:0 0 6px}
+  p{color:var(--muted);line-height:1.5}
+  .badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff3cd;color:#7a5200;font-size:13px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+  .card{grid-column:span 12;background:var(--card);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.7);border-radius:26px;padding:26px;box-shadow:0 18px 45px rgba(0,0,0,.08)}
+  @media(min-width:820px){.ring-card{grid-column:span 4}.trend-card{grid-column:span 8}.half{grid-column:span 6}}
+  .ring-wrap{display:grid;place-items:center;margin:14px 0}
+  .ring{width:190px;height:190px;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:17;stroke-linecap:round}
+  .track{stroke:#e8e8ed}.value{stroke:var(--blue);transition:stroke-dashoffset .8s ease}
+  .ring-label{text-align:center;margin-top:-128px;height:104px;pointer-events:none}
+  .ring-label strong{display:block;font-size:44px;letter-spacing:-.04em}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+  .stats div{background:#f5f5f7;border-radius:16px;padding:14px}.stats b{display:block;font-size:20px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  button{border:0;border-radius:999px;padding:8px 14px;background:#e8e8ed;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+  button[aria-pressed="true"],button.primary{background:var(--blue);color:#fff}
+  canvas{width:100%;height:250px;display:block;margin-top:16px}
+  .row{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:15px 0;border-top:1px solid #e8e8ed}
+  .row:first-of-type{border-top:0}.meta{color:var(--muted);font-size:14px}
+  .bar{grid-column:1/-1;height:8px;background:#e8e8ed;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--green)}
+  .pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:#e7f8ec;color:#147a34;height:fit-content}
+  .pill.warn{background:#fff3cd;color:#7a5200}.pill.danger{background:#ffe7e4;color:#a42318}
+  footer{color:var(--muted);font-size:14px;margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><span class="badge">Sample data — for demonstration only</span><h1>Quota Dashboard</h1><p>AI usage at a glance. <span id="updated">Updated just now</span>.</p></div>
+    <button class="primary" id="refresh" type="button">Refresh sample</button>
+  </header>
+  <section class="grid">
+    <article class="card ring-card" aria-labelledby="quota-title">
+      <h2 id="quota-title">Monthly quota</h2><p>Combined usage across all connectors.</p>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="Quota usage ring">
+          <circle class="track" cx="100" cy="100" r="84"></circle>
+          <circle class="value" id="ringValue" cx="100" cy="100" r="84"></circle>
+        </svg>
+        <div class="ring-label"><strong id="quotaPercent">–</strong><span>used</span></div>
+      </div>
+      <div class="stats"><div><b id="quotaUsed">–</b><span class="meta">credits used</span></div><div><b id="quotaLeft">–</b><span class="meta">credits left</span></div></div>
+    </article>
+    <article class="card trend-card" aria-labelledby="trend-title">
+      <div class="toolbar"><div><h2 id="trend-title">Usage trend</h2><p id="trendSummary"></p></div>
+      <div role="group" aria-label="Trend range">
+        <button type="button" data-days="7">7D</button>
+        <button type="button" data-days="14" aria-pressed="true">14D</button>
+        <button type="button" data-days="30">30D</button>
+      </div></div>
+      <canvas id="trend" aria-label="Line chart of daily sample credit usage"></canvas>
+    </article>
+    <article class="card half" aria-labelledby="connectors-title">
+      <h2 id="connectors-title">Connectors</h2><p>Sample connector statistics.</p><div id="connectors"></div>
+    </article>
+    <article class="card half" aria-labelledby="alerts-title">
+      <h2 id="alerts-title">Expiry alerts</h2><p>Renewals that may need attention.</p><div id="alerts"></div>
+    </article>
+  </section>
+  <footer>No dependencies. Replace <code>SAMPLE_DATA</code> in this file with real data when connecting an API.</footer>
+</main>
+<script>
+const SAMPLE_DATA = {
+  quota: { used: 68420, total: 100000 },
+  daily: [1820,2105,1960,2440,2315,1680,1490,2050,2580,2745,2390,2210,2860,3015,2670,2485,2190,2320,2910,3150,2780,2540,2265,2095,2430,2695,2980,3240,2875,2610],
+  connectors: [
+    { name: "OpenAI", detail: "42,180 credits · 18,240 requests", percent: 72, status: "Healthy" },
+    { name: "Anthropic", detail: "18,940 credits · 6,930 requests", percent: 54, status: "Healthy" },
+    { name: "Google AI", detail: "7,300 credits · 3,415 requests", percent: 88, status: "Near limit" }
+  ],
+  alerts: [
+    { name: "Google AI credit pack", detail: "Expires in 4 days", level: "danger", label: "Urgent" },
+    { name: "OpenAI monthly plan", detail: "Renews in 11 days", level: "warn", label: "Soon" },
+    { name: "Anthropic workspace", detail: "Renews in 24 days", level: "", label: "OK" }
+  ]
+};
+const fmt = n => n.toLocaleString("en-US");
+function renderQuota(){
+  const {used,total}=SAMPLE_DATA.quota, pct=Math.round(used/total*100), c=2*Math.PI*84;
+  const ring=document.getElementById("ringValue");
+  ring.style.strokeDasharray=c; ring.style.strokeDashoffset=c*(1-used/total);
+  document.getElementById("quotaPercent").textContent=pct+"%";
+  document.getElementById("quotaUsed").textContent=fmt(used);
+  document.getElementById("quotaLeft").textContent=fmt(total-used);
+}
+function drawTrend(days){
+  const canvas=document.getElementById("trend"), data=SAMPLE_DATA.daily.slice(-days);
+  const ratio=window.devicePixelRatio||1, w=canvas.clientWidth, h=canvas.clientHeight;
+  canvas.width=w*ratio; canvas.height=h*ratio;
+  const ctx=canvas.getContext("2d"); ctx.scale(ratio,ratio); ctx.clearRect(0,0,w,h);
+  const pad={l:44,r:14,t:16,b:30}, max=Math.max(...data)*1.15;
+  const x=i=>pad.l+i*(w-pad.l-pad.r)/(data.length-1), y=v=>h-pad.b-(v/max)*(h-pad.t-pad.b);
+  ctx.strokeStyle="#e8e8ed"; ctx.fillStyle="#6e6e73"; ctx.font="12px -apple-system, sans-serif";
+  for(let i=0;i<=3;i++){const v=max*i/3, yy=y(v); ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.fillText(fmt(Math.round(v)),4,yy+4);}
+  const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b); grad.addColorStop(0,"rgba(0,113,227,.28)"); grad.addColorStop(1,"rgba(0,113,227,0)");
+  ctx.beginPath(); data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+  ctx.lineTo(x(data.length-1),h-pad.b); ctx.lineTo(x(0),h-pad.b); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath(); data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+  ctx.strokeStyle="#0071e3"; ctx.lineWidth=3; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.stroke();
+  ctx.fillStyle="#0071e3"; ctx.beginPath(); ctx.arc(x(data.length-1),y(data.at(-1)),5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#6e6e73"; ctx.fillText(days+" days ago",pad.l,h-8); ctx.fillText("Today",w-48,h-8);
+  document.getElementById("trendSummary").textContent="Sample total: "+fmt(data.reduce((a,b)=>a+b,0))+" credits over "+days+" days.";
+}
+function renderLists(){
+  document.getElementById("connectors").innerHTML=SAMPLE_DATA.connectors.map(c=>
+    `<div class="row"><div><strong>${c.name}</strong><div class="meta">${c.detail} · ${c.percent}% of connector quota</div></div><span class="pill ${c.percent>=85?"warn":""}">${c.status}</span><div class="bar"><i style="width:${c.percent}%;background:${c.percent>=85?"var(--orange)":"var(--green)"}"></i></div></div>`).join("");
+  document.getElementById("alerts").innerHTML=SAMPLE_DATA.alerts.map(a=>
+    `<div class="row"><div><strong>${a.name}</strong><div class="meta">${a.detail}</div></div><span class="pill ${a.level}">${a.label}</span></div>`).join("");
+}
+let currentDays=14;
+document.querySelectorAll("[data-days]").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-days]").forEach(b=>b.removeAttribute("aria-pressed"));
+  btn.setAttribute("aria-pressed","true"); currentDays=Number(btn.dataset.days); drawTrend(currentDays);
+}));
+document.getElementById("refresh").addEventListener("click",()=>{
+  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  renderQuota(); drawTrend(currentDays);
+});
+window.addEventListener("resize",()=>drawTrend(currentDays));
+renderQuota(); renderLists(); drawTrend(currentDays);
+</script>
+</body>
+</html>
