@@ -1,161 +1,163 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quota Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quota Dashboard v2</title>
 <style>
-  :root{--ink:#1d1d1f;--muted:#6e6e73;--blue:#0071e3;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--card:rgba(255,255,255,.78)}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 15% -5%,#dbeafe,transparent),radial-gradient(800px 500px at 95% 0,#ffe4e6,transparent),#f5f5f7}
-  main{max-width:1120px;margin:0 auto;padding:48px 22px 64px}
-  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
-  h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.035em;margin:0}
-  h2{font-size:21px;letter-spacing:-.02em;margin:0 0 6px}
-  p{color:var(--muted);line-height:1.5}
-  .badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff3cd;color:#7a5200;font-size:13px;font-weight:600}
-  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
-  .card{grid-column:span 12;background:var(--card);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.7);border-radius:26px;padding:26px;box-shadow:0 18px 45px rgba(0,0,0,.08)}
-  @media(min-width:820px){.ring-card{grid-column:span 4}.trend-card{grid-column:span 8}.half{grid-column:span 6}}
-  .ring-wrap{display:grid;place-items:center;margin:14px 0}
-  .ring{width:190px;height:190px;transform:rotate(-90deg)}
-  .ring circle{fill:none;stroke-width:17;stroke-linecap:round}
-  .track{stroke:#e8e8ed}.value{stroke:var(--blue);transition:stroke-dashoffset .8s ease}
-  .ring-label{text-align:center;margin-top:-128px;height:104px;pointer-events:none}
-  .ring-label strong{display:block;font-size:44px;letter-spacing:-.04em}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
-  .stats div{background:#f5f5f7;border-radius:16px;padding:14px}.stats b{display:block;font-size:20px}
-  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-  button{border:0;border-radius:999px;padding:8px 14px;background:#e8e8ed;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
-  button[aria-pressed="true"],button.primary{background:var(--blue);color:#fff}
-  canvas{width:100%;height:250px;display:block;margin-top:16px}
-  .row{display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:15px 0;border-top:1px solid #e8e8ed}
-  .row:first-of-type{border-top:0}.meta{color:var(--muted);font-size:14px}
-  .bar{grid-column:1/-1;height:8px;background:#e8e8ed;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--green)}
-  .pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:#e7f8ec;color:#147a34;height:fit-content}
-  .pill.warn{background:#fff3cd;color:#7a5200}.pill.danger{background:#ffe7e4;color:#a42318}
-  footer{color:var(--muted);font-size:14px;margin-top:22px;text-align:center}
+:root{--bg:#f5f5f7;--card:rgba(255,255,255,.82);--ink:#1d1d1f;--muted:#6e6e73;--line:#e8e8ed;--blue:#0071e3;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--yellow:#ffd60a}
+[data-theme=dark]{--bg:#000;--card:rgba(28,28,30,.88);--ink:#f5f5f7;--muted:#98989d;--line:#38383a}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 15% -5%,rgba(0,113,227,.18),transparent),radial-gradient(800px 500px at 95% 0,rgba(255,69,58,.12),transparent),var(--bg);transition:background .3s,color .3s}
+main{max-width:1180px;margin:auto;padding:44px 22px 64px}header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.04em;margin:6px 0}h2{font-size:21px;letter-spacing:-.02em;margin:0 0 6px}p{color:var(--muted);line-height:1.5;margin:6px 0}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff3cd;color:#7a5200;font-size:13px;font-weight:650}
+.actions,.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,label.btn{border:0;border-radius:999px;padding:8px 14px;background:var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--blue);color:#fff}button:focus-visible,label.btn:focus-within{outline:3px solid rgba(0,113,227,.45);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}.card{grid-column:span 12;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:0 18px 45px rgba(0,0,0,.07)}
+@media(min-width:860px){.span4{grid-column:span 4}.span8{grid-column:span 8}.span6{grid-column:span 6}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.stat{background:var(--bg);border-radius:18px;padding:16px}.stat b{display:block;font-size:28px;letter-spacing:-.03em}.stat span{color:var(--muted);font-size:13px}
+.providers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.provider{border:1px solid var(--line);border-radius:20px;padding:18px;background:var(--card)}
+.provider.alert-50{border-color:var(--yellow)}.provider.alert-80{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}.provider.alert-95{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.meta{color:var(--muted);font-size:13px}.pct{font-size:30px;font-weight:750;letter-spacing:-.04em}
+.bar{height:9px;background:var(--line);border-radius:99px;overflow:hidden;margin:14px 0 10px}.bar i{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .6s}.bar i.warn{background:var(--orange)}.bar i.danger{background:var(--red)}
+.pill{font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;background:#e7f8ec;color:#147a34;white-space:nowrap}.pill.warn{background:#fff3cd;color:#7a5200}.pill.danger{background:#ffe7e4;color:#a42318}
+canvas{width:100%;height:260px;display:block;margin-top:14px}.chart-wrap{position:relative}.tip{position:absolute;pointer-events:none;background:#1d1d1f;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.alert-row{display:flex;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.alert-row:first-child{border-top:0}
+footer{color:var(--muted);font-size:14px;text-align:center;margin-top:24px}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 </style>
 </head>
-<body>
-<main>
-  <header>
-    <div><span class="badge">Sample data — for demonstration only</span><h1>Quota Dashboard</h1><p>AI usage at a glance. <span id="updated">Updated just now</span>.</p></div>
-    <button class="primary" id="refresh" type="button">Refresh sample</button>
-  </header>
-  <section class="grid">
-    <article class="card ring-card" aria-labelledby="quota-title">
-      <h2 id="quota-title">Monthly quota</h2><p>Combined usage across all connectors.</p>
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="Quota usage ring">
-          <circle class="track" cx="100" cy="100" r="84"></circle>
-          <circle class="value" id="ringValue" cx="100" cy="100" r="84"></circle>
-        </svg>
-        <div class="ring-label"><strong id="quotaPercent">–</strong><span>used</span></div>
-      </div>
-      <div class="stats"><div><b id="quotaUsed">–</b><span class="meta">credits used</span></div><div><b id="quotaLeft">–</b><span class="meta">credits left</span></div></div>
-    </article>
-    <article class="card trend-card" aria-labelledby="trend-title">
-      <div class="toolbar"><div><h2 id="trend-title">Usage trend</h2><p id="trendSummary"></p></div>
-      <div role="group" aria-label="Trend range">
-        <button type="button" data-days="7">7D</button>
-        <button type="button" data-days="14" aria-pressed="true">14D</button>
-        <button type="button" data-days="30">30D</button>
-      </div></div>
-      <div style="position:relative"><canvas id="trend" role="img" aria-label="Line chart of daily sample credit usage"></canvas><div id="tip" hidden style="position:absolute;pointer-events:none;background:#1d1d1f;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px"></div></div><p id="trendTable" class="meta"></p>
-    </article>
-    <article class="card half" aria-labelledby="connectors-title">
-      <h2 id="connectors-title">Connectors</h2><p>Sample connector statistics.</p><div id="connectors"></div>
-    </article>
-    <article class="card half" aria-labelledby="alerts-title">
-      <h2 id="alerts-title">Expiry alerts</h2><p>Renewals that may need attention.</p><div id="alerts"></div>
-    </article>
-  </section>
-  <footer>No dependencies. Replace <code>SAMPLE_DATA</code> in this file with real data when connecting an API.</footer>
+<body><main>
+<header>
+<div><span class="badge">示例数据 · Sample data</span><h1>Quota Dashboard</h1><p>多平台 AI 额度总览。<span id="updated"></span></p></div>
+<div class="actions">
+<button id="theme" type="button">深色模式</button>
+<button id="export" type="button">导出 JSON</button>
+<label class="btn">导入 JSON<input id="import" class="sr-only" type="file" accept="application/json,.json"></label>
+<button id="refresh" class="primary" type="button">刷新 data.json</button>
+</div>
+</header>
+
+<section class="grid">
+<article class="card span4"><h2>总览</h2><p>所有平台综合使用率与预警。</p><div class="stats" id="overview"></div></article>
+<article class="card span8">
+<div class="toolbar" style="justify-content:space-between"><div><h2>使用趋势</h2><p id="trendSummary"></p></div>
+<div role="group" aria-label="趋势范围"><button data-days="7">7天</button><button data-days="14" aria-pressed="true">14天</button><button data-days="30">30天</button></div></div>
+<div class="chart-wrap"><canvas id="trend" role="img" aria-label="每日额度使用趋势图"></canvas><div id="tip" class="tip" hidden></div></div>
+<p id="trendTable" class="meta"></p>
+</article>
+<article class="card"><h2>平台额度</h2><p>示例数据；导入 JSON 或提供同目录 <code>data.json</code> 后自动替换。阈值：50% 黄、80% 橙、95% 红。</p><div class="providers" id="providers"></div></article>
+<article class="card span6"><h2>预警</h2><p>达到 50 / 80 / 95% 阈值的平台。</p><div id="alerts"></div></article>
+<article class="card span6"><h2>重置倒计时</h2><p>按各平台 resetAt 计算，本地实时更新。</p><div id="resets"></div></article>
+</section>
+<footer>Quota Dashboard v2 · 纯前端无依赖 · 设置保存在 localStorage · 外部数据仅用 textContent 安全渲染</footer>
 </main>
 <script>
-const SAMPLE_DATA = {
-  quota: { used: 68420, total: 100000 },
-  daily: [1820,2105,1960,2440,2315,1680,1490,2050,2580,2745,2390,2210,2860,3015,2670,2485,2190,2320,2910,3150,2780,2540,2265,2095,2430,2695,2980,3240,2875,2610],
-  connectors: [
-    { name: "OpenAI", detail: "42,180 credits · 18,240 requests", percent: 72, status: "Healthy" },
-    { name: "Anthropic", detail: "18,940 credits · 6,930 requests", percent: 54, status: "Healthy" },
-    { name: "Google AI", detail: "7,300 credits · 3,415 requests", percent: 88, status: "Near limit" }
-  ],
-  alerts: [
-    { name: "Google AI credit pack", detail: "Expires in 4 days", level: "danger", label: "Urgent" },
-    { name: "OpenAI monthly plan", detail: "Renews in 11 days", level: "warn", label: "Soon" },
-    { name: "Anthropic workspace", detail: "Renews in 24 days", level: "", label: "OK" }
-  ]
+"use strict";
+const SAMPLE_DATA={
+ providers:[
+  {name:"Muse",plan:"Free weekly",used:74,total:100,unit:"%",resetAt:"2026-12-27T23:50:00+08:00",detail:"免费周额度示例"},
+  {name:"ChatGPT",plan:"Free",used:42,total:100,unit:"%",resetAt:"2026-12-30T00:00:00+08:00",detail:"免费额度示例"},
+  {name:"Qwen",plan:"Free",used:18,total:100,unit:"%",resetAt:"2027-01-01T00:00:00+08:00",detail:"国际版示例"},
+  {name:"Fish Audio",plan:"s3-pro-free",used:35,total:100,unit:"%",resetAt:"2027-01-01T00:00:00+08:00",detail:"免费模型示例"},
+  {name:"Keenable",plan:"Free monthly",used:2,total:100000,unit:" requests",resetAt:"2027-01-01T00:00:00+08:00",detail:"搜索 / 抓取示例"},
+  {name:"OCR.space",plan:"Free monthly",used:1250,total:25000,unit:" conversions",resetAt:"2027-01-01T00:00:00+08:00",detail:"OCR 示例"},
+  {name:"AssemblyAI",plan:"$50 credits",used:6,total:50,unit:" USD",resetAt:"2027-06-01T00:00:00+08:00",detail:"语音转文字示例"}
+ ],
+ daily:[1820,2105,1960,2440,2315,1680,1490,2050,2580,2745,2390,2210,2860,3015,2670,2485,2190,2320,2910,3150,2780,2540,2265,2095,2430,2695,2980,3240,2875,2610]
 };
-const fmt = n => n.toLocaleString("en-US");
-function renderQuota(){
-  let {used,total}=SAMPLE_DATA.quota; total=Math.max(1,Number(total)||1); used=Math.min(total,Math.max(0,Number(used)||0)); const pct=Math.round(used/total*100), c=2*Math.PI*84;
-  const ring=document.getElementById("ringValue");
-  ring.style.strokeDasharray=c; ring.style.strokeDashoffset=c*(1-used/total);
-  document.getElementById("quotaPercent").textContent=pct+"%";
-  document.getElementById("quotaUsed").textContent=fmt(used);
-  document.getElementById("quotaLeft").textContent=fmt(total-used);
+let state=structuredClone(SAMPLE_DATA),days=Number(localStorage.getItem("quota-days"))||14;
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString("zh-CN",{maximumFractionDigits:2});
+const clampPct=p=>Math.min(100,Math.max(0,Number(p)||0));
+const pctOf=p=>clampPct((Number(p.used)||0)/Math.max(1,Number(p.total)||1)*100);
+const level=p=>p>=95?95:p>=80?80:p>=50?50:0;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e}
+function validate(d){
+ if(!d||!Array.isArray(d.providers))throw new Error("JSON 需包含 providers 数组");
+ return{providers:d.providers.map(p=>({name:String(p.name??"未命名"),plan:String(p.plan??""),used:Math.max(0,Number(p.used)||0),total:Math.max(1,Number(p.total)||1),unit:String(p.unit??""),resetAt:String(p.resetAt??""),detail:String(p.detail??"")})),
+ daily:Array.isArray(d.daily)?d.daily.map(v=>Math.max(0,Number(v)||0)).filter(Number.isFinite):SAMPLE_DATA.daily};
 }
-function drawTrend(days){
-  const canvas=document.getElementById("trend"), data=SAMPLE_DATA.daily.slice(-days);
-  const ratio=window.devicePixelRatio||1, w=canvas.clientWidth, h=canvas.clientHeight;
-  canvas.width=w*ratio; canvas.height=h*ratio;
-  const ctx=canvas.getContext("2d"); ctx.scale(ratio,ratio); ctx.clearRect(0,0,w,h);
-  const pad={l:44,r:14,t:16,b:30}, max=Math.max(...data)*1.15;
-  const x=i=>pad.l+i*(w-pad.l-pad.r)/(data.length-1), y=v=>h-pad.b-(v/max)*(h-pad.t-pad.b);
-  ctx.strokeStyle="#e8e8ed"; ctx.fillStyle="#6e6e73"; ctx.font="12px -apple-system, sans-serif";
-  for(let i=0;i<=3;i++){const v=max*i/3, yy=y(v); ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.fillText(fmt(Math.round(v)),4,yy+4);}
-  const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b); grad.addColorStop(0,"rgba(0,113,227,.28)"); grad.addColorStop(1,"rgba(0,113,227,0)");
-  ctx.beginPath(); data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
-  ctx.lineTo(x(data.length-1),h-pad.b); ctx.lineTo(x(0),h-pad.b); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
-  ctx.beginPath(); data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
-  ctx.strokeStyle="#0071e3"; ctx.lineWidth=3; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.stroke();
-  ctx.fillStyle="#0071e3"; ctx.beginPath(); ctx.arc(x(data.length-1),y(data.at(-1)),5,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle="#6e6e73"; ctx.fillText(days+" days ago",pad.l,h-8); ctx.fillText("Today",w-48,h-8);
-  canvas._points=data.map((v,i)=>({x:x(i),y:y(v),v,day:days-i})); document.getElementById("trendTable").textContent="Daily credits: "+data.map(fmt).join(", "); document.getElementById("trendSummary").textContent="Sample total: "+fmt(data.reduce((a,b)=>a+b,0))+" credits over "+days+" days.";
+function countdown(iso){
+ const t=Date.parse(iso);if(!Number.isFinite(t))return"未设置";
+ let s=Math.max(0,Math.floor((t-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+ return d?d+"天 "+h+"小时":h?h+"小时 "+m+"分":m+"分钟";
 }
-function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
-function renderLists(){
-  const box=document.getElementById("connectors"); box.replaceChildren();
-  for(const c of SAMPLE_DATA.connectors){
-    const pct=Math.min(100,Math.max(0,Number(c.percent)||0));
-    const row=el("div","row"), left=el("div");
-    left.append(el("strong",null,String(c.name??"")), el("div","meta",String(c.detail??"")+" \u00b7 "+pct+"% of connector quota"));
-    const pill=el("span","pill"+(pct>=85?" warn":""),String(c.status??""));
-    const bar=el("div","bar"), fill=el("i"); fill.style.width=pct+"%"; fill.style.background=pct>=85?"var(--orange)":"var(--green)"; bar.append(fill);
-    row.append(left,pill,bar); box.append(row);
-  }
-  const abox=document.getElementById("alerts"); abox.replaceChildren();
-  for(const a of SAMPLE_DATA.alerts){
-    const row=el("div","row"), left=el("div");
-    left.append(el("strong",null,String(a.name??"")), el("div","meta",String(a.detail??"")));
-    const level=["warn","danger"].includes(a.level)?" "+a.level:"";
-    row.append(left, el("span","pill"+level,String(a.label??""))); abox.append(row);
-  }
+function render(){
+ const ps=state.providers,pcts=ps.map(pctOf),avg=pcts.length?pcts.reduce((a,b)=>a+b,0)/pcts.length:0;
+ const alerts=ps.filter(p=>level(pctOf(p))>0),critical=ps.filter(p=>pctOf(p)>=95).length;
+ const ov=$("overview");ov.replaceChildren();
+ [[avg.toFixed(1)+"%","平均使用率"],[ps.length,"平台数量"],[alerts.length,"预警平台"],[critical,"95% 严重预警"]].forEach(([v,l])=>{
+  const d=el("div","stat");d.append(el("b",null,v),el("span",null,l));ov.append(d);
+ });
+ const box=$("providers");box.replaceChildren();
+ ps.forEach(p=>{
+  const pct=pctOf(p),lv=level(pct),card=el("section","provider"+(lv?" alert-"+lv:""));
+  const top=el("div","row"),left=el("div");left.append(el("strong",null,p.name),el("div","meta",p.plan+" · "+p.detail));
+  const pill=el("span","pill"+(pct>=95?" danger":pct>=50?" warn":""),pct>=95?"严重":pct>=80?"高":pct>=50?"注意":"正常");
+  top.append(left,pill);
+  const bar=el("div","bar"),fill=el("i",pct>=95?"danger":pct>=50?"warn":"");fill.style.width=pct+"%";bar.append(fill);
+  const bottom=el("div","row");bottom.append(el("span","pct",pct.toFixed(pct<10?1:0)+"%"),el("span","meta",fmt(p.used)+" / "+fmt(p.total)+p.unit));
+  card.append(top,bar,bottom,el("div","meta","重置："+countdown(p.resetAt)));box.append(card);
+ });
+ const ab=$("alerts");ab.replaceChildren();
+ if(!alerts.length)ab.append(el("p",null,"暂无预警。"));
+ alerts.sort((a,b)=>pctOf(b)-pctOf(a)).forEach(p=>{
+  const r=el("div","alert-row");r.append(el("span",null,p.name+" 已达 "+level(pctOf(p))+"% 阈值"),el("strong",null,pctOf(p).toFixed(1)+"%"));ab.append(r);
+ });
+ const rb=$("resets");rb.replaceChildren();
+ [...ps].sort((a,b)=>Date.parse(a.resetAt)-Date.parse(b.resetAt)).forEach(p=>{
+  const r=el("div","alert-row");r.append(el("span",null,p.name),el("strong",null,countdown(p.resetAt)));rb.append(r);
+ });
+ $("updated").textContent="更新于 "+new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+ drawTrend();
 }
-let currentDays=14;
-document.querySelectorAll("[data-days]").forEach(btn=>btn.addEventListener("click",()=>{
-  document.querySelectorAll("[data-days]").forEach(b=>b.removeAttribute("aria-pressed"));
-  btn.setAttribute("aria-pressed","true"); currentDays=Number(btn.dataset.days); drawTrend(currentDays);
-}));
-const tip=document.getElementById("tip"), trendCanvas=document.getElementById("trend");
-trendCanvas.addEventListener("mousemove",e=>{
-  const pts=trendCanvas._points||[]; if(!pts.length)return;
-  const r=trendCanvas.getBoundingClientRect(), mx=e.clientX-r.left;
-  const pt=pts.reduce((a,b)=>Math.abs(b.x-mx)<Math.abs(a.x-mx)?b:a);
-  tip.hidden=false; tip.textContent=(pt.day===1?"Today":pt.day+" days ago")+": "+fmt(pt.v)+" credits";
-  tip.style.left=Math.min(r.width-130,Math.max(0,pt.x-40))+"px"; tip.style.top=Math.max(0,pt.y-42)+"px";
+function drawTrend(){
+ const canvas=$("trend"),data=state.daily.slice(-days);if(data.length<2)return;
+ const ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;
+ const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);ctx.clearRect(0,0,w,h);
+ const dark=document.documentElement.dataset.theme==="dark",pad={l:46,r:14,t:16,b:30},max=Math.max(...data)*1.15||1;
+ const x=i=>pad.l+i*(w-pad.l-pad.r)/(data.length-1),y=v=>h-pad.b-v/max*(h-pad.t-pad.b);
+ ctx.strokeStyle=dark?"#38383a":"#e8e8ed";ctx.fillStyle=dark?"#98989d":"#6e6e73";ctx.font="12px -apple-system,sans-serif";
+ for(let i=0;i<=3;i++){const v=max*i/3,yy=y(v);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.fillText(fmt(Math.round(v)),4,yy+4)}
+ const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,"rgba(0,113,227,.28)");grad.addColorStop(1,"rgba(0,113,227,0)");
+ ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(data.length-1),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ ctx.beginPath();data.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle="#0071e3";ctx.lineWidth=3;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+ ctx.fillStyle="#0071e3";ctx.beginPath();ctx.arc(x(data.length-1),y(data.at(-1)),5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=dark?"#98989d":"#6e6e73";ctx.fillText(days+"天前",pad.l,h-8);ctx.fillText("今天",w-42,h-8);
+ canvas._points=data.map((v,i)=>({x:x(i),y:y(v),v,ago:data.length-1-i}));
+ $("trendSummary").textContent=days+"天总计 "+fmt(data.reduce((a,b)=>a+b,0))+"，日均 "+fmt(Math.round(data.reduce((a,b)=>a+b,0)/data.length))+"。";
+ $("trendTable").textContent="每日数据："+data.map(fmt).join("、");
+}
+document.querySelectorAll("[data-days]").forEach(b=>{
+ b.setAttribute("aria-pressed",String(Number(b.dataset.days)===days));
+ b.addEventListener("click",()=>{days=Number(b.dataset.days);localStorage.setItem("quota-days",days);
+ document.querySelectorAll("[data-days]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawTrend()});
 });
-trendCanvas.addEventListener("mouseleave",()=>tip.hidden=true);
+$("trend").addEventListener("mousemove",e=>{
+ const pts=e.currentTarget._points||[];if(!pts.length)return;const r=e.currentTarget.getBoundingClientRect(),mx=e.clientX-r.left;
+ const pt=pts.reduce((a,b)=>Math.abs(b.x-mx)<Math.abs(a.x-mx)?b:a),tip=$("tip");
+ tip.hidden=false;tip.textContent=(pt.ago===0?"今天":pt.ago+"天前")+"："+fmt(pt.v);
+ tip.style.left=Math.min(r.width-120,Math.max(0,pt.x-40))+"px";tip.style.top=Math.max(0,pt.y-42)+"px";
+});
+$("trend").addEventListener("mouseleave",()=>$("tip").hidden=true);
+function applyTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem("quota-theme",t);$("theme").textContent=t==="dark"?"浅色模式":"深色模式";drawTrend()}
+$("theme").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+$("export").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="quota-data.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$("import").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{state=validate(JSON.parse(await f.text()));localStorage.setItem("quota-data",JSON.stringify(state));render()}
+ catch(err){alert("导入失败："+err.message)}e.target.value="";
+});
 async function loadData(){
-  try{ const r=await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d=await r.json(); if(d&&d.quota) Object.assign(SAMPLE_DATA,d); } }catch(e){ /* sample fallback */ }
-  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
-  renderQuota(); renderLists(); drawTrend(currentDays);
+ try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok){state=validate(await r.json());localStorage.setItem("quota-data",JSON.stringify(state))}}catch(e){}
+ render();
 }
-document.getElementById("refresh").addEventListener("click",loadData);
-window.addEventListener("resize",()=>drawTrend(currentDays));
-renderQuota(); renderLists(); drawTrend(currentDays);
+$("refresh").addEventListener("click",loadData);
+addEventListener("resize",drawTrend);
+try{const saved=localStorage.getItem("quota-data");if(saved)state=validate(JSON.parse(saved))}catch(e){}
+applyTheme(localStorage.getItem("quota-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+render();loadData();setInterval(render,60000);
 </script>
-</body>
-</html>
+</body></html>
