@@ -62,7 +62,7 @@
         <button type="button" data-days="14" aria-pressed="true">14D</button>
         <button type="button" data-days="30">30D</button>
       </div></div>
-      <canvas id="trend" aria-label="Line chart of daily sample credit usage"></canvas>
+      <div style="position:relative"><canvas id="trend" role="img" aria-label="Line chart of daily sample credit usage"></canvas><div id="tip" hidden style="position:absolute;pointer-events:none;background:#1d1d1f;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px"></div></div><p id="trendTable" class="meta"></p>
     </article>
     <article class="card half" aria-labelledby="connectors-title">
       <h2 id="connectors-title">Connectors</h2><p>Sample connector statistics.</p><div id="connectors"></div>
@@ -90,7 +90,7 @@ const SAMPLE_DATA = {
 };
 const fmt = n => n.toLocaleString("en-US");
 function renderQuota(){
-  const {used,total}=SAMPLE_DATA.quota, pct=Math.round(used/total*100), c=2*Math.PI*84;
+  let {used,total}=SAMPLE_DATA.quota; total=Math.max(1,Number(total)||1); used=Math.min(total,Math.max(0,Number(used)||0)); const pct=Math.round(used/total*100), c=2*Math.PI*84;
   const ring=document.getElementById("ringValue");
   ring.style.strokeDasharray=c; ring.style.strokeDashoffset=c*(1-used/total);
   document.getElementById("quotaPercent").textContent=pct+"%";
@@ -113,23 +113,47 @@ function drawTrend(days){
   ctx.strokeStyle="#0071e3"; ctx.lineWidth=3; ctx.lineJoin="round"; ctx.lineCap="round"; ctx.stroke();
   ctx.fillStyle="#0071e3"; ctx.beginPath(); ctx.arc(x(data.length-1),y(data.at(-1)),5,0,Math.PI*2); ctx.fill();
   ctx.fillStyle="#6e6e73"; ctx.fillText(days+" days ago",pad.l,h-8); ctx.fillText("Today",w-48,h-8);
-  document.getElementById("trendSummary").textContent="Sample total: "+fmt(data.reduce((a,b)=>a+b,0))+" credits over "+days+" days.";
+  canvas._points=data.map((v,i)=>({x:x(i),y:y(v),v,day:days-i})); document.getElementById("trendTable").textContent="Daily credits: "+data.map(fmt).join(", "); document.getElementById("trendSummary").textContent="Sample total: "+fmt(data.reduce((a,b)=>a+b,0))+" credits over "+days+" days.";
 }
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function renderLists(){
-  document.getElementById("connectors").innerHTML=SAMPLE_DATA.connectors.map(c=>
-    `<div class="row"><div><strong>${c.name}</strong><div class="meta">${c.detail} · ${c.percent}% of connector quota</div></div><span class="pill ${c.percent>=85?"warn":""}">${c.status}</span><div class="bar"><i style="width:${c.percent}%;background:${c.percent>=85?"var(--orange)":"var(--green)"}"></i></div></div>`).join("");
-  document.getElementById("alerts").innerHTML=SAMPLE_DATA.alerts.map(a=>
-    `<div class="row"><div><strong>${a.name}</strong><div class="meta">${a.detail}</div></div><span class="pill ${a.level}">${a.label}</span></div>`).join("");
+  const box=document.getElementById("connectors"); box.replaceChildren();
+  for(const c of SAMPLE_DATA.connectors){
+    const pct=Math.min(100,Math.max(0,Number(c.percent)||0));
+    const row=el("div","row"), left=el("div");
+    left.append(el("strong",null,String(c.name??"")), el("div","meta",String(c.detail??"")+" \u00b7 "+pct+"% of connector quota"));
+    const pill=el("span","pill"+(pct>=85?" warn":""),String(c.status??""));
+    const bar=el("div","bar"), fill=el("i"); fill.style.width=pct+"%"; fill.style.background=pct>=85?"var(--orange)":"var(--green)"; bar.append(fill);
+    row.append(left,pill,bar); box.append(row);
+  }
+  const abox=document.getElementById("alerts"); abox.replaceChildren();
+  for(const a of SAMPLE_DATA.alerts){
+    const row=el("div","row"), left=el("div");
+    left.append(el("strong",null,String(a.name??"")), el("div","meta",String(a.detail??"")));
+    const level=["warn","danger"].includes(a.level)?" "+a.level:"";
+    row.append(left, el("span","pill"+level,String(a.label??""))); abox.append(row);
+  }
 }
 let currentDays=14;
 document.querySelectorAll("[data-days]").forEach(btn=>btn.addEventListener("click",()=>{
   document.querySelectorAll("[data-days]").forEach(b=>b.removeAttribute("aria-pressed"));
   btn.setAttribute("aria-pressed","true"); currentDays=Number(btn.dataset.days); drawTrend(currentDays);
 }));
-document.getElementById("refresh").addEventListener("click",()=>{
-  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
-  renderQuota(); drawTrend(currentDays);
+const tip=document.getElementById("tip"), trendCanvas=document.getElementById("trend");
+trendCanvas.addEventListener("mousemove",e=>{
+  const pts=trendCanvas._points||[]; if(!pts.length)return;
+  const r=trendCanvas.getBoundingClientRect(), mx=e.clientX-r.left;
+  const pt=pts.reduce((a,b)=>Math.abs(b.x-mx)<Math.abs(a.x-mx)?b:a);
+  tip.hidden=false; tip.textContent=(pt.day===1?"Today":pt.day+" days ago")+": "+fmt(pt.v)+" credits";
+  tip.style.left=Math.min(r.width-130,Math.max(0,pt.x-40))+"px"; tip.style.top=Math.max(0,pt.y-42)+"px";
 });
+trendCanvas.addEventListener("mouseleave",()=>tip.hidden=true);
+async function loadData(){
+  try{ const r=await fetch("data.json",{cache:"no-store"}); if(r.ok){ const d=await r.json(); if(d&&d.quota) Object.assign(SAMPLE_DATA,d); } }catch(e){ /* sample fallback */ }
+  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  renderQuota(); renderLists(); drawTrend(currentDays);
+}
+document.getElementById("refresh").addEventListener("click",loadData);
 window.addEventListener("resize",()=>drawTrend(currentDays));
 renderQuota(); renderLists(); drawTrend(currentDays);
 </script>
